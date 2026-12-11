@@ -77,6 +77,12 @@ import type {
   EmailHealth,
   EmailSettings,
   EmailSettingsUpdate,
+  EmailTemplate,
+  EmailTemplatePreview,
+  EmailTemplatePreviewInput,
+  EmailTemplateTestInput,
+  EmailTemplateText,
+  EmailTemplates,
   EmailTestInput,
   EmailTestResult,
   ErrorMessage,
@@ -824,6 +830,424 @@ export const useSendTestEmail = <TError = ErrorType<ErrorMessage>,
         TContext
       > => {
       return useMutation(getSendTestEmailMutationOptions(options));
+    }
+
+export const getGetEmailTemplatesUrl = () => {
+
+
+
+
+  return `/api/admin/settings/email-templates`
+}
+
+/**
+ * @summary Every email template (default and saved text, placeholders) and whether the logo is shown
+ */
+export const getEmailTemplates = async ( options?: Parameters<typeof customFetch>[1]): Promise<EmailTemplates> => {
+
+  return customFetch<EmailTemplates>(getGetEmailTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEmailTemplatesQueryKey = () => {
+    return [
+    `/api/admin/settings/email-templates`
+    ] as const;
+    }
+
+
+export const getGetEmailTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof getEmailTemplates>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEmailTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmailTemplates>>> = ({ signal }) => getEmailTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEmailTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof getEmailTemplates>>>
+export type GetEmailTemplatesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Every email template (default and saved text, placeholders) and whether the logo is shown
+ */
+
+export function useGetEmailTemplates<TData = Awaited<ReturnType<typeof getEmailTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmailTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEmailTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveEmailTemplateUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/settings/email-templates/${id}`
+}
+
+/**
+ * @summary Save an email template's text (audited)
+ */
+export const saveEmailTemplate = async (id: string,
+    emailTemplateText: EmailTemplateText, options?: Parameters<typeof customFetch>[1]): Promise<EmailTemplate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmailTemplate>(getSaveEmailTemplateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailTemplateText)
+  }
+);}
+
+
+
+
+
+export const getSaveEmailTemplateMutationKey = () => ['saveEmailTemplate'] as const;
+
+export const getSaveEmailTemplateMutationOptions = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEmailTemplate>>, TError,SaveEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveEmailTemplate>>, TError,SaveEmailTemplateMutationVariables, TContext> => {
+
+const mutationKey = getSaveEmailTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveEmailTemplate>>, SaveEmailTemplateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveEmailTemplate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveEmailTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof saveEmailTemplate>>>
+    export type SaveEmailTemplateMutationBody = BodyType<EmailTemplateText>
+    export type SaveEmailTemplateMutationError = ErrorType<ErrorMessage>
+    export type SaveEmailTemplateMutationVariables = {id: string;data: BodyType<EmailTemplateText>}
+
+    /**
+ * @summary Save an email template's text (audited)
+ */
+export const useSaveEmailTemplate = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEmailTemplate>>, TError,SaveEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveEmailTemplate>>,
+        TError,
+        SaveEmailTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveEmailTemplateMutationOptions(options));
+    }
+
+export const getResetEmailTemplateUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/settings/email-templates/${id}`
+}
+
+/**
+ * @summary Go back to the default text (audited)
+ */
+export const resetEmailTemplate = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<EmailTemplate> => {
+
+  return customFetch<EmailTemplate>(getResetEmailTemplateUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetEmailTemplateMutationKey = () => ['resetEmailTemplate'] as const;
+
+export const getResetEmailTemplateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetEmailTemplate>>, TError,ResetEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetEmailTemplate>>, TError,ResetEmailTemplateMutationVariables, TContext> => {
+
+const mutationKey = getResetEmailTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetEmailTemplate>>, ResetEmailTemplateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  resetEmailTemplate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetEmailTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof resetEmailTemplate>>>
+
+    export type ResetEmailTemplateMutationError = ErrorType<unknown>
+    export type ResetEmailTemplateMutationVariables = {id: string}
+
+    /**
+ * @summary Go back to the default text (audited)
+ */
+export const useResetEmailTemplate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetEmailTemplate>>, TError,ResetEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetEmailTemplate>>,
+        TError,
+        ResetEmailTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetEmailTemplateMutationOptions(options));
+    }
+
+export const getPreviewEmailTemplateUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/settings/email-templates/${id}/preview`
+}
+
+/**
+ * @summary The email with sample values, from an unsaved draft or what's in use
+ */
+export const previewEmailTemplate = async (id: string,
+    emailTemplatePreviewInput: EmailTemplatePreviewInput, options?: Parameters<typeof customFetch>[1]): Promise<EmailTemplatePreview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmailTemplatePreview>(getPreviewEmailTemplateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailTemplatePreviewInput)
+  }
+);}
+
+
+
+
+
+export const getPreviewEmailTemplateMutationKey = () => ['previewEmailTemplate'] as const;
+
+export const getPreviewEmailTemplateMutationOptions = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewEmailTemplate>>, TError,PreviewEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewEmailTemplate>>, TError,PreviewEmailTemplateMutationVariables, TContext> => {
+
+const mutationKey = getPreviewEmailTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewEmailTemplate>>, PreviewEmailTemplateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  previewEmailTemplate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewEmailTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof previewEmailTemplate>>>
+    export type PreviewEmailTemplateMutationBody = BodyType<EmailTemplatePreviewInput>
+    export type PreviewEmailTemplateMutationError = ErrorType<ErrorMessage>
+    export type PreviewEmailTemplateMutationVariables = {id: string;data: BodyType<EmailTemplatePreviewInput>}
+
+    /**
+ * @summary The email with sample values, from an unsaved draft or what's in use
+ */
+export const usePreviewEmailTemplate = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewEmailTemplate>>, TError,PreviewEmailTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof previewEmailTemplate>>,
+        TError,
+        PreviewEmailTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewEmailTemplateMutationOptions(options));
+    }
+
+export const getSendEmailTemplateTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/settings/email-templates/${id}/test`
+}
+
+/**
+ * @summary Send the email with sample values to an address
+ */
+export const sendEmailTemplateTest = async (id: string,
+    emailTemplateTestInput: EmailTemplateTestInput, options?: Parameters<typeof customFetch>[1]): Promise<EmailTestResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmailTestResult>(getSendEmailTemplateTestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailTemplateTestInput)
+  }
+);}
+
+
+
+
+
+export const getSendEmailTemplateTestMutationKey = () => ['sendEmailTemplateTest'] as const;
+
+export const getSendEmailTemplateTestMutationOptions = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendEmailTemplateTest>>, TError,SendEmailTemplateTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendEmailTemplateTest>>, TError,SendEmailTemplateTestMutationVariables, TContext> => {
+
+const mutationKey = getSendEmailTemplateTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendEmailTemplateTest>>, SendEmailTemplateTestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendEmailTemplateTest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendEmailTemplateTestMutationResult = NonNullable<Awaited<ReturnType<typeof sendEmailTemplateTest>>>
+    export type SendEmailTemplateTestMutationBody = BodyType<EmailTemplateTestInput>
+    export type SendEmailTemplateTestMutationError = ErrorType<ErrorMessage>
+    export type SendEmailTemplateTestMutationVariables = {id: string;data: BodyType<EmailTemplateTestInput>}
+
+    /**
+ * @summary Send the email with sample values to an address
+ */
+export const useSendEmailTemplateTest = <TError = ErrorType<ErrorMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendEmailTemplateTest>>, TError,SendEmailTemplateTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendEmailTemplateTest>>,
+        TError,
+        SendEmailTemplateTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendEmailTemplateTestMutationOptions(options));
     }
 
 export const getHealthCheckUrl = () => {

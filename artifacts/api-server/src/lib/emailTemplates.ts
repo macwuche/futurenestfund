@@ -1,5 +1,6 @@
 import { brandPalette } from "./brandColors";
 import type { OutgoingEmail } from "./email";
+import { defaultTemplate, fill, readSavedTemplate, sampleValues, TEMPLATE_IDS, templateDef, type TemplateId, type TemplateText } from "./emailTemplateCatalog";
 
 /** Every value placed in an email's HTML goes through this (names and messages come from users). */
 export const escapeHtml = (s: string) =>
@@ -20,15 +21,49 @@ export function setAppBrand(next: { name: string; color: string }) { appBrand = 
 export const appName = () => appBrand.name;
 export const appBrandColor = () => appBrand.brand;
 
+/**
+ * The logo on top of every email (work.md §37): Settings → Branding's logo as a PNG served from the public
+ * /api/branding/email-logo.png. Mail apps fetch it from APP_URL, so without APP_URL (or a logo) the header is the name.
+ * Previews in the admin's browser load it from the same site instead.
+ */
+let logoPath: string | null = null;
+let previewing = false;
+export function setEmailLogo(path: string | null) { logoPath = path; }
+const assetBase = () => process.env["APP_URL"]?.trim().replace(/\/+$/, "") || null;
+function header() {
+  const base = assetBase();
+  if (logoPath && base) {
+    const src = previewing ? logoPath : `${base}${logoPath}`;
+    return `<tr><td style="padding:0 4px 20px"><img src="${escapeHtml(src)}" alt="${escapeHtml(appBrand.name)}" height="40" `
+      + `style="display:block;height:40px;width:auto;max-width:240px;border:0;outline:none;text-decoration:none;font-size:22px;font-weight:700;color:${appBrand.ink}"></td></tr>`;
+  }
+  return `<tr><td style="padding:0 4px 20px;font-size:22px;font-weight:700;color:${appBrand.ink}">${escapeHtml(appBrand.name)}</td></tr>`;
+}
+
+/** Templates saved in Admin → Settings → Email templates (emailTemplateSettings.ts pushes them in); missing = the default. */
+let saved: Partial<Record<TemplateId, TemplateText>> = {};
+export function setSavedTemplates(next: Partial<Record<TemplateId, TemplateText>>) { saved = next; }
+/** From `demo_settings.email_templates`; a saved template that no longer passes the checks falls back to the default. */
+export function applySavedTemplates(raw: unknown) {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const next: Partial<Record<TemplateId, TemplateText>> = {};
+  for (const id of TEMPLATE_IDS) { const t = readSavedTemplate(id, r[id]); if (t) next[id] = t; }
+  saved = next;
+}
+let draft: { id: TemplateId; text: TemplateText } | null = null;
+const templateText = (id: TemplateId): TemplateText => (draft?.id === id ? draft.text : saved[id] ?? defaultTemplate(id));
+
 type Block = { kind: "p"; text: string } | { kind: "button"; label: string; href: string } | { kind: "code"; code: string } | { kind: "small"; text: string }
   | { kind: "rows"; rows: [string, string][] };
+
+const lines = (text: string) => text.split("\n").map(escapeHtml).join("<br>");
 
 /** One branded layout (table-based with inline styles, which is what email clients render reliably) plus plain text. */
 function render(to: string, subject: string, heading: string, blocks: Block[]): OutgoingEmail {
   const html = blocks.map((b) => {
     switch (b.kind) {
-      case "p": return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155">${escapeHtml(b.text)}</p>`;
-      case "small": return `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#64748B">${escapeHtml(b.text)}</p>`;
+      case "p": return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155">${lines(b.text)}</p>`;
+      case "small": return `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#64748B">${lines(b.text)}</p>`;
       case "code": return `<p style="margin:8px 0 20px;font-size:30px;font-weight:700;letter-spacing:6px;color:#0F172A;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(b.code)}</p>`;
       case "rows": return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 20px;border:1px solid #E5E7EB;border-radius:12px">`
         + b.rows.map(([k, v], i) => `<tr><td style="padding:10px 14px;font-size:14px;color:#64748B${i ? ";border-top:1px solid #E5E7EB" : ""}">${escapeHtml(k)}</td>`
@@ -49,7 +84,7 @@ function render(to: string, subject: string, heading: string, blocks: Block[]): 
     + `<body style="margin:0;padding:0;background:#F3F4F6;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">`
     + `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F3F4F6;padding:32px 16px"><tr><td align="center">`
     + `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px">`
-    + `<tr><td style="padding:0 4px 20px;font-size:22px;font-weight:700;color:${appBrand.ink}">${escapeHtml(appBrand.name)}</td></tr>`
+    + header()
     + `<tr><td style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;padding:28px">`
     + `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0F172A">${escapeHtml(heading)}</h1>${html}${sig}</td></tr>`
     + `<tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.5;color:#64748B">Sent by ${escapeHtml(appBrand.name)} to ${escapeHtml(to)}. If you didn't expect this email, you can ignore it.${support}</td></tr>`
@@ -60,7 +95,30 @@ function render(to: string, subject: string, heading: string, blocks: Block[]): 
   return { to, subject, html: page, text };
 }
 
-const greeting = (name?: string) => (name ? `Hi ${name},` : "Hi,");
+
+type Fixed = { rows?: [string, string][]; code?: string; href?: string };
+
+const paragraphs = (text: string, kind: "p" | "small"): Block[] =>
+  text.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((x) => ({ kind, text: x }));
+
+/**
+ * One email from its template: the admin's words (or the default) with the placeholders filled in, around the fixed
+ * parts (code, details box, button link). Order: main text, code, details, text after, button, small print.
+ */
+function compose(id: TemplateId, to: string, values: Record<string, string | undefined>, fixed: Fixed, subjectValues: Record<string, string | undefined> = {}): OutgoingEmail {
+  const tpl = templateText(id);
+  const def = templateDef(id);
+  const v = { appName: appName(), email: to, ...values };
+  let subject = fill(tpl.subject, { ...v, ...subjectValues }).replace(/[\r\n]+/g, " ").trim();
+  if (subject.length > 150) subject = `${subject.slice(0, 149)}…`;
+  const blocks: Block[] = [...paragraphs(fill(tpl.body, v), "p")];
+  if (def.code) blocks.push({ kind: "code", code: fixed.code ?? "" });
+  if (fixed.rows?.length) blocks.push({ kind: "rows", rows: fixed.rows });
+  blocks.push(...paragraphs(fill(tpl.after, v), "p"));
+  if (def.button && fixed.href) blocks.push({ kind: "button", label: fill(tpl.button, v) || "Open", href: fixed.href });
+  blocks.push(...paragraphs(fill(tpl.note, v), "small"));
+  return render(to, subject || appName(), fill(tpl.heading, v) || appName(), blocks);
+}
 
 export type AuthEmailKind =
   | "signup" | "recovery" | "magiclink" | "invite" | "email_change_current" | "email_change_new" | "reauthentication" | "email"
@@ -69,54 +127,13 @@ export type AuthEmailKind =
 
 /** The email for one Supabase Auth event. `link` is the verification URL, `code` the 6-digit code where one applies. */
 export function authEmail(kind: AuthEmailKind, to: string, opts: { name?: string; link?: string; code?: string; newEmail?: string; oldEmail?: string }): OutgoingEmail {
-  const hi = { kind: "p" as const, text: greeting(opts.name) };
-  const notYou = (what: string): Block => ({ kind: "small", text: `If you didn't ${what}, reset your password from the sign-in page straight away and contact support.` });
-  const button = (label: string): Block => ({ kind: "button", label, href: opts.link! });
-  switch (kind) {
-    case "signup": return render(to, `Confirm your ${appName()} account`, "Confirm your email", [hi,
-      { kind: "p", text: `Thanks for creating a ${appName()} account. Confirm your email address to start applying for grants.` }, button("Confirm email"),
-      { kind: "small", text: "The link works once. If you didn't create an account, ignore this email and nothing will happen." }]);
-    case "recovery": return render(to, `Reset your ${appName()} password`, "Reset your password", [hi,
-      { kind: "p", text: "We received a request to reset your password. Choose a new one with the button below." }, button("Choose a new password"),
-      { kind: "small", text: "The link works once and expires after an hour. If you didn't ask for this, ignore this email: your password stays the same." }]);
-    case "magiclink": return render(to, `Your ${appName()} sign-in link`, `Sign in to ${appName()}`, [hi,
-      { kind: "p", text: "Use the button below to sign in. No password needed." }, button("Sign in"),
-      { kind: "small", text: "The link works once. If you didn't ask to sign in, ignore this email." }]);
-    case "invite": return render(to, `You've been invited to ${appName()}`, "You're invited", [hi,
-      { kind: "p", text: `You've been invited to join ${appName()}. Accept the invitation to set up your account.` }, button("Accept invitation")]);
-    case "email_change_current": return render(to, `Confirm your ${appName()} email change`, "Confirm your email change", [hi,
-      { kind: "p", text: `We received a request to change your account's email from ${to} to ${opts.newEmail ?? "a new address"}. Confirm it from this address too.` },
-      button("Confirm the change"), notYou("ask for this")]);
-    case "email_change_new": return render(to, `Confirm your new ${appName()} email`, "Confirm your new email address", [hi,
-      { kind: "p", text: `Confirm that ${to} should become the email address for your ${appName()} account.` }, button("Confirm new email")]);
-    case "reauthentication": return render(to, `Your ${appName()} verification code`, "Confirm it's you", [hi,
-      { kind: "p", text: "Enter this code to confirm the change you're making:" }, { kind: "code", code: opts.code ?? "" }, notYou("request this code")]);
-    case "email": return render(to, `Your ${appName()} sign-in code`, "Your sign-in code", [hi,
-      { kind: "p", text: "Enter this code to sign in:" }, { kind: "code", code: opts.code ?? "" },
-      { kind: "small", text: "If you didn't try to sign in, ignore this email." }]);
-    case "password_changed_notification": return render(to, `Your ${appName()} password was changed`, "Your password was changed", [hi,
-      { kind: "p", text: `The password for your ${appName()} account was just changed.` }, notYou("change it")]);
-    case "email_changed_notification": return render(to, `Your ${appName()} email was changed`, "Your email address was changed", [hi,
-      { kind: "p", text: `Your account's email address was changed${opts.oldEmail ? ` from ${opts.oldEmail}` : ""} to ${opts.newEmail ?? "a new address"}.` }, notYou("make this change")]);
-    case "phone_changed_notification": return render(to, `Your ${appName()} phone number was changed`, "Your phone number was changed", [hi,
-      { kind: "p", text: `The phone number on your ${appName()} account was changed.` }, notYou("make this change")]);
-    case "identity_linked_notification": return render(to, `A sign-in method was added to your ${appName()} account`, "New sign-in method added", [hi,
-      { kind: "p", text: `A new sign-in method was linked to your ${appName()} account.` }, notYou("add it")]);
-    case "identity_unlinked_notification": return render(to, `A sign-in method was removed from your ${appName()} account`, "Sign-in method removed", [hi,
-      { kind: "p", text: `A sign-in method was removed from your ${appName()} account.` }, notYou("remove it")]);
-    case "mfa_factor_enrolled_notification": return render(to, "Two-factor authentication was turned on", "Two-factor authentication added", [hi,
-      { kind: "p", text: `An authenticator app was added to your ${appName()} account. You'll be asked for a code when you sign in.` }, notYou("add it")]);
-    case "mfa_factor_unenrolled_notification": return render(to, "Two-factor authentication was removed", "Two-factor authentication removed", [hi,
-      { kind: "p", text: `An authenticator app was removed from your ${appName()} account.` }, notYou("remove it")]);
-  }
+  return compose(kind, to, { name: opts.name, newEmail: opts.newEmail ?? "a new address", oldEmail: opts.oldEmail ?? "your old address" },
+    { href: opts.link, code: opts.code });
 }
 
 /** An in-app notification sent as email too. `url` opens the related page. */
 export function notificationEmail(to: string, name: string, message: string, url: string): OutgoingEmail {
-  return render(to, `${appName()}: ${message.length > 90 ? `${message.slice(0, 87)}…` : message}`, "You have an update", [
-    { kind: "p", text: greeting(name) }, { kind: "p", text: message }, { kind: "button", label: `Open ${appName()}`, href: url },
-    { kind: "small", text: "You get these emails because email notifications are on for your account. Turn them off any time in Settings → Account." },
-  ]);
+  return compose("notification", to, { name, message }, { href: url }, { message: message.length > 90 ? `${message.slice(0, 87)}…` : message });
 }
 
 /** Dedicated emails for deposit and withdrawal requests; the outbox picks one by `demo_notifications.email_kind`. */
@@ -135,7 +152,6 @@ export const isMoneyEmailKind = (k: unknown): k is MoneyEmailKind => k === "requ
 const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function moneyEmail(kind: MoneyEmailKind, to: string, name: string, d: MoneyEmailData, url: string): OutgoingEmail {
-  const what = d.request.toLowerCase();
   const withdrawal = d.request === "Withdrawal";
   const balance = d.source === "deposit" ? "account balance" : "grant balance";
   const rows: [string, string][] = [["Amount", usd(d.amountCents)], ...(d.method ? [["Method", d.method] as [string, string]] : []),
@@ -143,28 +159,14 @@ export function moneyEmail(kind: MoneyEmailKind, to: string, name: string, d: Mo
     ...(d.feeCents ? [["Fee", withdrawal ? `${usd(d.feeCents)}, from your account balance` : usd(d.feeCents)] as [string, string],
       [withdrawal ? "Total" : "You receive", usd(withdrawal ? d.amountCents + d.feeCents : d.amountCents - d.feeCents)] as [string, string]] : []),
     ["Reference", d.reference], ["Requested", d.date]];
-  const button = { kind: "button" as const, label: withdrawal ? "View your withdrawals" : "View your deposits", href: url };
-  const footer = { kind: "small" as const, text: `Questions? Reply to your administrator or visit the Help Centre in ${appName()}. Never share your password with anyone, including our team.` };
-  switch (kind) {
-    case "request_received": return render(to, `We received your ${what} request (${usd(d.amountCents)})`, `${d.request} request received`, [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: withdrawal
-        ? "Your withdrawal request has been placed. Our finance team will review it, and your funds will be released once it's approved. The amount is held from your available balance in the meantime."
-        : "Your deposit request has been placed. Our finance team will review it, and the funds will be added to your account balance once it's approved." },
-      { kind: "rows", rows: [...rows, ["Status", "Under review"]] },
-      { kind: "p", text: "We'll email you again as soon as it has been reviewed." }, button, footer]);
-    case "request_approved": return render(to, `Your ${what} of ${usd(d.amountCents)} was approved`, `${d.request} approved`, [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: withdrawal
-        ? `Good news: our finance team approved your withdrawal. The funds have been released from your ${balance}.`
-        : "Good news: our finance team approved your deposit. The funds are now in your account balance." },
-      { kind: "rows", rows: [...rows, ["Status", "Approved"], ...(d.reason ? [["Note", d.reason] as [string, string]] : [])] }, button, footer]);
-    case "request_declined": return render(to, `Your ${what} request of ${usd(d.amountCents)} was declined`, `${d.request} declined`, [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `Our finance team declined your ${what} request. No money has moved${withdrawal ? ", and the held amount is available again" : ""}.` },
-      { kind: "rows", rows: [...rows, ["Status", "Declined"], ["Reason", d.reason || "Not given"]] },
-      { kind: "p", text: "You can submit a new request at any time." }, button, footer]);
-  }
+  const status: [string, string][] = kind === "request_received" ? [["Status", "Under review"]]
+    : kind === "request_approved" ? [["Status", "Approved"], ...(d.reason ? [["Note", d.reason] as [string, string]] : [])]
+    : [["Status", "Declined"], ["Reason", d.reason || "Not given"]];
+  const id = `${withdrawal ? "withdrawal" : "deposit"}_${kind.replace("request_", "")}`;
+  return compose(id, to, {
+    name, amount: usd(d.amountCents), method: d.method, reference: d.reference, date: d.date,
+    fee: d.feeCents ? usd(d.feeCents) : "", balance, reason: d.reason,
+  }, { rows: [...rows, ...status], href: url });
 }
 
 /** Step 9.4: tier emails. `tier_upgrade_needed` goes out (at most once a day) when a tier limit stops a withdrawal or top-up. */
@@ -179,70 +181,64 @@ export type TierEmailData = {
 export const isTierEmailKind = (k: unknown): k is TierEmailKind => k === "tier_upgrade_needed" || k === "tier_upgrade_approved" || k === "tier_upgrade_declined";
 
 export function tierEmail(kind: TierEmailKind, to: string, name: string, d: TierEmailData, url: string): OutgoingEmail {
-  const footer = { kind: "small" as const, text: `Questions? Reply to your administrator or visit the Help Centre in ${appName()}. Never share your password with anyone, including our team.` };
-  switch (kind) {
-    case "tier_upgrade_needed": return render(to, `Upgrade your account to Tier ${d.nextTier}`, "Upgrade your account", [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `We couldn't complete ${d.blocked ?? "your request"}. That's above what Tier ${d.tier} accounts can do.` },
-      { kind: "p", text: `Upgrade to Tier ${d.nextTier} to raise your limits: fill in the short verification form, and we'll review it. Your current limits stay in place until then.` },
-      { kind: "rows", rows: [["Your tier", `Tier ${d.tier}`], ["Upgrade to", `Tier ${d.nextTier}`]] },
-      { kind: "button", label: "Upgrade your account", href: url }, footer]);
-    case "tier_upgrade_approved": return render(to, `Your account is now Tier ${d.nextTier}`, `Welcome to Tier ${d.nextTier}`, [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `Good news: we approved your upgrade. Your account is now Tier ${d.nextTier}, and its limits and cards apply straight away.` },
-      ...(d.reason ? [{ kind: "rows" as const, rows: [["Note", d.reason]] as [string, string][] }] : []),
-      { kind: "button", label: "See what's included", href: url }, footer]);
-    case "tier_upgrade_declined": return render(to, `Your Tier ${d.nextTier} upgrade wasn't approved`, "Upgrade not approved", [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `We reviewed your request to move to Tier ${d.nextTier} and couldn't approve it this time. Your account stays on Tier ${d.tier}.` },
-      { kind: "rows", rows: [["Reason", d.reason || "Not given"]] },
-      { kind: "p", text: "You can fix what's mentioned and send the form again at any time." },
-      { kind: "button", label: "Send the form again", href: url }, footer]);
-  }
+  const rows: [string, string][] = kind === "tier_upgrade_needed" ? [["Your tier", `Tier ${d.tier}`], ["Upgrade to", `Tier ${d.nextTier}`]]
+    : kind === "tier_upgrade_approved" ? (d.reason ? [["Note", d.reason]] : [])
+    : [["Reason", d.reason || "Not given"]];
+  return compose(kind, to, { name, tier: String(d.tier), nextTier: String(d.nextTier), blocked: d.blocked ?? "your request", reason: d.reason }, { rows, href: url });
 }
 
 /**
  * Card payments (Phase 13): sent when a customer saves a card (it then waits for an administrator's review), and when an
- * administrator approves or declines it. "card_added" is a security notice, so it goes out even when the customer turned
- * email notifications off (only an administrator's email override stops it).
+ * administrator approves or declines it. These are security notices, so they go out even when the customer turned
+ * email notifications off (only an administrator's email override stops them).
  */
 export type CardEmailKind = "card_added" | "card_approved" | "card_declined";
 export type CardEmailData = { card: string; holderName: string; expiry: string; date: string; reason?: string };
 export const isCardEmailKind = (k: unknown): k is CardEmailKind => k === "card_added" || k === "card_approved" || k === "card_declined";
 
 export function cardEmail(kind: CardEmailKind, to: string, name: string, d: CardEmailData, url: string): OutgoingEmail {
-  const rows: [string, string][] = [["Card", d.card], ["Name on card", d.holderName], ["Expires", d.expiry]];
-  if (kind === "card_approved") {
-    return render(to, `Your card was approved`, "Card approved", [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `Your ${d.card} was reviewed and approved. You can now use it to add funds and to withdraw. Each deposit and withdrawal is still reviewed by our finance team before money moves.` },
-      { kind: "rows", rows: [...rows, ["Approved", d.date]] },
-      { kind: "button", label: "View your cards", href: url },
-    ]);
-  }
-  if (kind === "card_declined") {
-    return render(to, `Your card wasn't approved`, "Card not approved", [
-      { kind: "p", text: greeting(name) },
-      { kind: "p", text: `We reviewed your ${d.card} and couldn't approve it, so it can't be used for deposits or withdrawals.` },
-      { kind: "rows", rows: [...rows, ["Reason", d.reason ?? "Contact support for details."]] },
-      { kind: "button", label: "View your cards", href: url },
-      { kind: "small", text: "You can remove this card and add it again once the problem is fixed, or contact support." },
-    ]);
-  }
-  return render(to, `A card was added to your ${appName()} account`, "Card added", [
-    { kind: "p", text: greeting(name) },
-    { kind: "p", text: `Your ${d.card} was added to your ${appName()} account and is now under review. Our team checks each card before it can be used; we'll email you as soon as it's approved.` },
-    { kind: "rows", rows: [...rows, ["Added", d.date]] },
-    { kind: "button", label: "View your cards", href: url },
-    { kind: "small", text: "Didn't add this card? Remove it from Payment cards and contact support straight away. We'll never ask for your card number, CVV or password by email or phone." },
-  ]);
+  const rows: [string, string][] = [["Card", d.card], ["Name on card", d.holderName], ["Expires", d.expiry],
+    kind === "card_approved" ? ["Approved", d.date] : kind === "card_declined" ? ["Reason", d.reason ?? "Contact support for details."] : ["Added", d.date]];
+  return compose(kind, to, { name, card: d.card, holderName: d.holderName, expiry: d.expiry, date: d.date, reason: d.reason ?? "Contact support for details." }, { rows, href: url });
 }
 
 /** The "Send test email" button in Admin Settings → Email. */
 export function testEmail(to: string, from: string, sentBy: string): OutgoingEmail {
-  return render(to, `${appName()}: test email`, "Your email settings work", [
-    { kind: "p", text: `This is a test email from Admin Settings → Email. If you can read it, ${appName()} can send email through Resend.` },
-    { kind: "rows", rows: [["Sender", from], ["Requested by", sentBy], ["Sent", new Date().toUTCString()]] },
-    { kind: "small", text: `Check the sender name, the signature below and the footer: every email ${appName()} sends looks like this.` },
-  ]);
+  return compose("test", to, { sender: from, requestedBy: sentBy }, { rows: [["Sender", from], ["Requested by", sentBy], ["Sent", new Date().toUTCString()]] });
+}
+
+/**
+ * One email of a kind with sample values (Settings → Email templates: preview and test sends), built by the same
+ * function the real email uses. `text` is the admin's unsaved draft (omitted: what's saved). `preview`: the logo
+ * is loaded from this site, for the admin's browser.
+ */
+export function sampleEmail(id: TemplateId, to: string, opts: { text?: TemplateText; preview?: boolean } = {}): OutgoingEmail {
+  const s = sampleValues(id);
+  const url = `${assetBase() ?? ""}/`;
+  const before = { draft, previewing };
+  draft = opts.text ? { id, text: opts.text } : null;
+  previewing = !!opts.preview;
+  try {
+    const money = (request: "Deposit" | "Withdrawal", kind: MoneyEmailKind) => moneyEmail(kind, to, s["name"]!, {
+      request, amountCents: 25_000, reference: s["reference"]!, date: s["date"]!, method: s["method"], source: "grant", feeCents: 250,
+      reason: kind === "request_received" ? undefined : s["reason"],
+    }, url);
+    switch (id) {
+      case "notification": return notificationEmail(to, s["name"]!, s["message"]!, url);
+      case "deposit_received": return money("Deposit", "request_received");
+      case "deposit_approved": return money("Deposit", "request_approved");
+      case "deposit_declined": return money("Deposit", "request_declined");
+      case "withdrawal_received": return money("Withdrawal", "request_received");
+      case "withdrawal_approved": return money("Withdrawal", "request_approved");
+      case "withdrawal_declined": return money("Withdrawal", "request_declined");
+      case "tier_upgrade_needed": case "tier_upgrade_approved": case "tier_upgrade_declined":
+        return tierEmail(id, to, s["name"]!, { tier: 1, nextTier: 2, blocked: s["blocked"], reason: s["reason"] }, url);
+      case "card_added": case "card_approved": case "card_declined":
+        return cardEmail(id, to, s["name"]!, { card: s["card"]!, holderName: s["holderName"]!, expiry: s["expiry"]!, date: s["date"]!, reason: s["reason"] }, url);
+      case "test": return testEmail(to, s["sender"]!, s["requestedBy"]!);
+      default: return authEmail(id as AuthEmailKind, to, {
+        name: s["name"], link: `${url}auth/confirm?token_hash=sample&type=${id}`, code: "123456", newEmail: s["newEmail"], oldEmail: s["oldEmail"],
+      });
+    }
+  } finally { draft = before.draft; previewing = before.previewing; }
 }

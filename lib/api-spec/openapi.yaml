@@ -145,6 +145,96 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorMessage" }
+  /admin/settings/email-templates:
+    get:
+      operationId: getEmailTemplates
+      tags: [admin]
+      summary: Every email template (default and saved text, placeholders) and whether the logo is shown
+      responses:
+        "200":
+          description: The templates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTemplates" }
+  /admin/settings/email-templates/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    put:
+      operationId: saveEmailTemplate
+      tags: [admin]
+      summary: Save an email template's text (audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailTemplateText" }
+      responses:
+        "200":
+          description: The template now in use
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTemplate" }
+        "400":
+          description: Not valid (unknown placeholder, too long, missing text)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorMessage" }
+    delete:
+      operationId: resetEmailTemplate
+      tags: [admin]
+      summary: Go back to the default text (audited)
+      responses:
+        "200":
+          description: The template now in use
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTemplate" }
+  /admin/settings/email-templates/{id}/preview:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    post:
+      operationId: previewEmailTemplate
+      tags: [admin]
+      summary: The email with sample values, from an unsaved draft or what's in use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailTemplatePreviewInput" }
+      responses:
+        "200":
+          description: Subject, HTML and plain text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTemplatePreview" }
+        "400":
+          description: The draft isn't valid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorMessage" }
+  /admin/settings/email-templates/{id}/test:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    post:
+      operationId: sendEmailTemplateTest
+      tags: [admin]
+      summary: Send the email with sample values to an address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailTemplateTestInput" }
+      responses:
+        "200":
+          description: Whether Resend accepted it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTestResult" }
+        "400":
+          description: Invalid address or draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorMessage" }
   /healthz:
     get:
       operationId: healthCheck
@@ -3857,6 +3947,90 @@ components:
         id: { type: [string, "null"] }
         message: { type: string }
       required: [ok, to, id, message]
+    EmailTemplateText:
+      type: object
+      properties:
+        subject: { type: string, maxLength: 400 }
+        heading: { type: string, maxLength: 400 }
+        body: { type: string, maxLength: 6000 }
+        after: { type: string, maxLength: 3000 }
+        button: { type: string, maxLength: 200 }
+        note: { type: string, maxLength: 1500 }
+      required: [subject, heading, body, after, button, note]
+    EmailTemplate:
+      type: object
+      properties:
+        id: { type: string }
+        group: { type: string }
+        label: { type: string }
+        when: { type: string }
+        hasButton: { type: boolean }
+        hasDetails: { type: boolean }
+        hasCode: { type: boolean }
+        placeholders:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+            required: [key, label]
+        defaults: { $ref: "#/components/schemas/EmailTemplateText" }
+        saved:
+          oneOf:
+            - { $ref: "#/components/schemas/EmailTemplateText" }
+            - { type: "null" }
+        updatedAt: { type: [string, "null"] }
+        updatedBy: { type: [string, "null"] }
+      required: [id, group, label, when, hasButton, hasDetails, hasCode, placeholders, defaults, saved, updatedAt, updatedBy]
+    EmailTemplates:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+            required: [id, label]
+        limits:
+          type: object
+          properties:
+            subject: { type: integer }
+            heading: { type: integer }
+            body: { type: integer }
+            after: { type: integer }
+            button: { type: integer }
+            note: { type: integer }
+          required: [subject, heading, body, after, button, note]
+        logo:
+          type: object
+          properties:
+            shown: { type: boolean }
+            message: { type: string }
+          required: [shown, message]
+        templates:
+          type: array
+          items: { $ref: "#/components/schemas/EmailTemplate" }
+      required: [groups, limits, logo, templates]
+    EmailTemplatePreviewInput:
+      type: object
+      properties:
+        template: { $ref: "#/components/schemas/EmailTemplateText" }
+    EmailTemplatePreview:
+      type: object
+      properties:
+        subject: { type: string }
+        html: { type: string }
+        text: { type: string }
+      required: [subject, html, text]
+    EmailTemplateTestInput:
+      type: object
+      properties:
+        to: { type: string, maxLength: 254 }
+        template: { $ref: "#/components/schemas/EmailTemplateText" }
+      required: [to]
     MonitoringStatus:
       type: object
       properties:

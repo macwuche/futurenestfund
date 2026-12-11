@@ -1408,6 +1408,85 @@ export interface EmailTestResult {
   message: string;
 }
 
+export interface EmailTemplateText {
+  /** @maxLength 400 */
+  subject: string;
+  /** @maxLength 400 */
+  heading: string;
+  /** @maxLength 6000 */
+  body: string;
+  /** @maxLength 3000 */
+  after: string;
+  /** @maxLength 200 */
+  button: string;
+  /** @maxLength 1500 */
+  note: string;
+}
+
+export type EmailTemplatePlaceholdersItem = {
+  key: string;
+  label: string;
+};
+
+export interface EmailTemplate {
+  id: string;
+  group: string;
+  label: string;
+  when: string;
+  hasButton: boolean;
+  hasDetails: boolean;
+  hasCode: boolean;
+  placeholders: EmailTemplatePlaceholdersItem[];
+  defaults: EmailTemplateText;
+  saved: EmailTemplateText | null;
+  /** @nullable */
+  updatedAt: string | null;
+  /** @nullable */
+  updatedBy: string | null;
+}
+
+export type EmailTemplatesGroupsItem = {
+  id: string;
+  label: string;
+};
+
+export type EmailTemplatesLimits = {
+  subject: number;
+  heading: number;
+  body: number;
+  after: number;
+  button: number;
+  note: number;
+};
+
+export type EmailTemplatesLogo = {
+  shown: boolean;
+  message: string;
+};
+
+export interface EmailTemplates {
+  groups: EmailTemplatesGroupsItem[];
+  limits: EmailTemplatesLimits;
+  logo: EmailTemplatesLogo;
+  templates: EmailTemplate[];
+}
+
+export interface EmailTemplatePreviewInput {
+  template?: EmailTemplateText;
+}
+
+export interface EmailTemplatePreview {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export interface EmailTemplateTestInput {
+  /** @maxLength 254 */
+  to: string;
+  template?: EmailTemplateText;
+}
+
 /**
  * Upload virus scanning through a ClamAV daemon (CLAMAV_SOCKET or CLAMAV_HOST)
  */

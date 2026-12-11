@@ -300,6 +300,339 @@ export const SendTestEmailResponse = zod.object({
 
 
 /**
+ * @summary Every email template (default and saved text, placeholders) and whether the logo is shown
+ */
+export const getEmailTemplatesResponseTemplatesItemDefaultsSubjectMax = 400;
+
+export const getEmailTemplatesResponseTemplatesItemDefaultsHeadingMax = 400;
+
+export const getEmailTemplatesResponseTemplatesItemDefaultsBodyMax = 6000;
+
+export const getEmailTemplatesResponseTemplatesItemDefaultsAfterMax = 3000;
+
+export const getEmailTemplatesResponseTemplatesItemDefaultsButtonMax = 200;
+
+export const getEmailTemplatesResponseTemplatesItemDefaultsNoteMax = 1500;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneSubjectMax = 400;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneHeadingMax = 400;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneBodyMax = 6000;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneAfterMax = 3000;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneButtonMax = 200;
+
+export const getEmailTemplatesResponseTemplatesItemSavedOneNoteMax = 1500;
+
+
+
+export const GetEmailTemplatesResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "limits": zod.object({
+  "subject": zod.number().int(),
+  "heading": zod.number().int(),
+  "body": zod.number().int(),
+  "after": zod.number().int(),
+  "button": zod.number().int(),
+  "note": zod.number().int()
+}),
+  "logo": zod.object({
+  "shown": zod.boolean(),
+  "message": zod.string()
+}),
+  "templates": zod.array(zod.object({
+  "id": zod.string(),
+  "group": zod.string(),
+  "label": zod.string(),
+  "when": zod.string(),
+  "hasButton": zod.boolean(),
+  "hasDetails": zod.boolean(),
+  "hasCode": zod.boolean(),
+  "placeholders": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string()
+})),
+  "defaults": zod.object({
+  "subject": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsSubjectMax),
+  "heading": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsHeadingMax),
+  "body": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsBodyMax),
+  "after": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsAfterMax),
+  "button": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsButtonMax),
+  "note": zod.string().max(getEmailTemplatesResponseTemplatesItemDefaultsNoteMax)
+}),
+  "saved": zod.union([zod.object({
+  "subject": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneSubjectMax),
+  "heading": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneHeadingMax),
+  "body": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneBodyMax),
+  "after": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneAfterMax),
+  "button": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneButtonMax),
+  "note": zod.string().max(getEmailTemplatesResponseTemplatesItemSavedOneNoteMax)
+}),zod.null()]),
+  "updatedAt": zod.string().nullable(),
+  "updatedBy": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Save an email template's text (audited)
+ */
+export const saveEmailTemplatePathIdMax = 64;
+
+
+
+export const SaveEmailTemplateParams = zod.object({
+  "id": zod.coerce.string().max(saveEmailTemplatePathIdMax)
+})
+
+export const saveEmailTemplateBodySubjectMax = 400;
+
+export const saveEmailTemplateBodyHeadingMax = 400;
+
+export const saveEmailTemplateBodyBodyMax = 6000;
+
+export const saveEmailTemplateBodyAfterMax = 3000;
+
+export const saveEmailTemplateBodyButtonMax = 200;
+
+export const saveEmailTemplateBodyNoteMax = 1500;
+
+
+
+export const SaveEmailTemplateBody = zod.object({
+  "subject": zod.string().max(saveEmailTemplateBodySubjectMax),
+  "heading": zod.string().max(saveEmailTemplateBodyHeadingMax),
+  "body": zod.string().max(saveEmailTemplateBodyBodyMax),
+  "after": zod.string().max(saveEmailTemplateBodyAfterMax),
+  "button": zod.string().max(saveEmailTemplateBodyButtonMax),
+  "note": zod.string().max(saveEmailTemplateBodyNoteMax)
+})
+
+export const saveEmailTemplateResponseDefaultsSubjectMax = 400;
+
+export const saveEmailTemplateResponseDefaultsHeadingMax = 400;
+
+export const saveEmailTemplateResponseDefaultsBodyMax = 6000;
+
+export const saveEmailTemplateResponseDefaultsAfterMax = 3000;
+
+export const saveEmailTemplateResponseDefaultsButtonMax = 200;
+
+export const saveEmailTemplateResponseDefaultsNoteMax = 1500;
+
+export const saveEmailTemplateResponseSavedOneSubjectMax = 400;
+
+export const saveEmailTemplateResponseSavedOneHeadingMax = 400;
+
+export const saveEmailTemplateResponseSavedOneBodyMax = 6000;
+
+export const saveEmailTemplateResponseSavedOneAfterMax = 3000;
+
+export const saveEmailTemplateResponseSavedOneButtonMax = 200;
+
+export const saveEmailTemplateResponseSavedOneNoteMax = 1500;
+
+
+
+export const SaveEmailTemplateResponse = zod.object({
+  "id": zod.string(),
+  "group": zod.string(),
+  "label": zod.string(),
+  "when": zod.string(),
+  "hasButton": zod.boolean(),
+  "hasDetails": zod.boolean(),
+  "hasCode": zod.boolean(),
+  "placeholders": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string()
+})),
+  "defaults": zod.object({
+  "subject": zod.string().max(saveEmailTemplateResponseDefaultsSubjectMax),
+  "heading": zod.string().max(saveEmailTemplateResponseDefaultsHeadingMax),
+  "body": zod.string().max(saveEmailTemplateResponseDefaultsBodyMax),
+  "after": zod.string().max(saveEmailTemplateResponseDefaultsAfterMax),
+  "button": zod.string().max(saveEmailTemplateResponseDefaultsButtonMax),
+  "note": zod.string().max(saveEmailTemplateResponseDefaultsNoteMax)
+}),
+  "saved": zod.union([zod.object({
+  "subject": zod.string().max(saveEmailTemplateResponseSavedOneSubjectMax),
+  "heading": zod.string().max(saveEmailTemplateResponseSavedOneHeadingMax),
+  "body": zod.string().max(saveEmailTemplateResponseSavedOneBodyMax),
+  "after": zod.string().max(saveEmailTemplateResponseSavedOneAfterMax),
+  "button": zod.string().max(saveEmailTemplateResponseSavedOneButtonMax),
+  "note": zod.string().max(saveEmailTemplateResponseSavedOneNoteMax)
+}),zod.null()]),
+  "updatedAt": zod.string().nullable(),
+  "updatedBy": zod.string().nullable()
+})
+
+
+/**
+ * @summary Go back to the default text (audited)
+ */
+export const resetEmailTemplatePathIdMax = 64;
+
+
+
+export const ResetEmailTemplateParams = zod.object({
+  "id": zod.coerce.string().max(resetEmailTemplatePathIdMax)
+})
+
+export const resetEmailTemplateResponseDefaultsSubjectMax = 400;
+
+export const resetEmailTemplateResponseDefaultsHeadingMax = 400;
+
+export const resetEmailTemplateResponseDefaultsBodyMax = 6000;
+
+export const resetEmailTemplateResponseDefaultsAfterMax = 3000;
+
+export const resetEmailTemplateResponseDefaultsButtonMax = 200;
+
+export const resetEmailTemplateResponseDefaultsNoteMax = 1500;
+
+export const resetEmailTemplateResponseSavedOneSubjectMax = 400;
+
+export const resetEmailTemplateResponseSavedOneHeadingMax = 400;
+
+export const resetEmailTemplateResponseSavedOneBodyMax = 6000;
+
+export const resetEmailTemplateResponseSavedOneAfterMax = 3000;
+
+export const resetEmailTemplateResponseSavedOneButtonMax = 200;
+
+export const resetEmailTemplateResponseSavedOneNoteMax = 1500;
+
+
+
+export const ResetEmailTemplateResponse = zod.object({
+  "id": zod.string(),
+  "group": zod.string(),
+  "label": zod.string(),
+  "when": zod.string(),
+  "hasButton": zod.boolean(),
+  "hasDetails": zod.boolean(),
+  "hasCode": zod.boolean(),
+  "placeholders": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string()
+})),
+  "defaults": zod.object({
+  "subject": zod.string().max(resetEmailTemplateResponseDefaultsSubjectMax),
+  "heading": zod.string().max(resetEmailTemplateResponseDefaultsHeadingMax),
+  "body": zod.string().max(resetEmailTemplateResponseDefaultsBodyMax),
+  "after": zod.string().max(resetEmailTemplateResponseDefaultsAfterMax),
+  "button": zod.string().max(resetEmailTemplateResponseDefaultsButtonMax),
+  "note": zod.string().max(resetEmailTemplateResponseDefaultsNoteMax)
+}),
+  "saved": zod.union([zod.object({
+  "subject": zod.string().max(resetEmailTemplateResponseSavedOneSubjectMax),
+  "heading": zod.string().max(resetEmailTemplateResponseSavedOneHeadingMax),
+  "body": zod.string().max(resetEmailTemplateResponseSavedOneBodyMax),
+  "after": zod.string().max(resetEmailTemplateResponseSavedOneAfterMax),
+  "button": zod.string().max(resetEmailTemplateResponseSavedOneButtonMax),
+  "note": zod.string().max(resetEmailTemplateResponseSavedOneNoteMax)
+}),zod.null()]),
+  "updatedAt": zod.string().nullable(),
+  "updatedBy": zod.string().nullable()
+})
+
+
+/**
+ * @summary The email with sample values, from an unsaved draft or what's in use
+ */
+export const previewEmailTemplatePathIdMax = 64;
+
+
+
+export const PreviewEmailTemplateParams = zod.object({
+  "id": zod.coerce.string().max(previewEmailTemplatePathIdMax)
+})
+
+export const previewEmailTemplateBodyTemplateSubjectMax = 400;
+
+export const previewEmailTemplateBodyTemplateHeadingMax = 400;
+
+export const previewEmailTemplateBodyTemplateBodyMax = 6000;
+
+export const previewEmailTemplateBodyTemplateAfterMax = 3000;
+
+export const previewEmailTemplateBodyTemplateButtonMax = 200;
+
+export const previewEmailTemplateBodyTemplateNoteMax = 1500;
+
+
+
+export const PreviewEmailTemplateBody = zod.object({
+  "template": zod.object({
+  "subject": zod.string().max(previewEmailTemplateBodyTemplateSubjectMax),
+  "heading": zod.string().max(previewEmailTemplateBodyTemplateHeadingMax),
+  "body": zod.string().max(previewEmailTemplateBodyTemplateBodyMax),
+  "after": zod.string().max(previewEmailTemplateBodyTemplateAfterMax),
+  "button": zod.string().max(previewEmailTemplateBodyTemplateButtonMax),
+  "note": zod.string().max(previewEmailTemplateBodyTemplateNoteMax)
+}).optional()
+})
+
+export const PreviewEmailTemplateResponse = zod.object({
+  "subject": zod.string(),
+  "html": zod.string(),
+  "text": zod.string()
+})
+
+
+/**
+ * @summary Send the email with sample values to an address
+ */
+export const sendEmailTemplateTestPathIdMax = 64;
+
+
+
+export const SendEmailTemplateTestParams = zod.object({
+  "id": zod.coerce.string().max(sendEmailTemplateTestPathIdMax)
+})
+
+export const sendEmailTemplateTestBodyToMax = 254;
+
+export const sendEmailTemplateTestBodyTemplateSubjectMax = 400;
+
+export const sendEmailTemplateTestBodyTemplateHeadingMax = 400;
+
+export const sendEmailTemplateTestBodyTemplateBodyMax = 6000;
+
+export const sendEmailTemplateTestBodyTemplateAfterMax = 3000;
+
+export const sendEmailTemplateTestBodyTemplateButtonMax = 200;
+
+export const sendEmailTemplateTestBodyTemplateNoteMax = 1500;
+
+
+
+export const SendEmailTemplateTestBody = zod.object({
+  "to": zod.string().max(sendEmailTemplateTestBodyToMax),
+  "template": zod.object({
+  "subject": zod.string().max(sendEmailTemplateTestBodyTemplateSubjectMax),
+  "heading": zod.string().max(sendEmailTemplateTestBodyTemplateHeadingMax),
+  "body": zod.string().max(sendEmailTemplateTestBodyTemplateBodyMax),
+  "after": zod.string().max(sendEmailTemplateTestBodyTemplateAfterMax),
+  "button": zod.string().max(sendEmailTemplateTestBodyTemplateButtonMax),
+  "note": zod.string().max(sendEmailTemplateTestBodyTemplateNoteMax)
+}).optional()
+})
+
+export const SendEmailTemplateTestResponse = zod.object({
+  "ok": zod.boolean(),
+  "to": zod.string(),
+  "id": zod.string().nullable(),
+  "message": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

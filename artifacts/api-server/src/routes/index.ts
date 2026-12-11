@@ -24,7 +24,9 @@ router.use(publicBrandingRouter);
 router.use(publicMailRouter);
 // Everything below needs a signed-in caller (crash reports above may come from the sign-in page); each workspace then checks the role.
 router.use(cookieParser(), authenticate);
-router.use((req, res, next) => (req.method === "GET" || req.method === "HEAD" ? next() : perUserWrites(req, res, next)));
+// The email-template preview is a POST only because it carries the draft; it changes nothing, so it isn't counted as a write.
+const readOnlyPost = (req: { method: string; path: string }) => req.method === "POST" && /^\/admin\/settings\/email-templates\/[^/]+\/preview$/.test(req.path);
+router.use((req, res, next) => (req.method === "GET" || req.method === "HEAD" || readOnlyPost(req) ? next() : perUserWrites(req, res, next)));
 router.use((req, res, next) => (req.is("multipart/form-data") ? perUserUploads(req, res, next) : next()));
 router.use(authRouter);
 router.use("/applicant", requireApplicant);

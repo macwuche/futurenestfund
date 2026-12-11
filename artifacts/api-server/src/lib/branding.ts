@@ -7,10 +7,12 @@ import { eq } from "drizzle-orm";
 import { db, demoAuditTable, demoSettingsTable } from "@workspace/db";
 import { brandPalette, DEFAULT_BRAND_COLOR, normalizeHex } from "./brandColors";
 import { DemoInputError } from "./demoWorkspace";
-import { setAppBrand } from "./emailTemplates";
+import sharp from "sharp";
+import { setAppBrand, setEmailLogo } from "./emailTemplates";
 import { logger } from "./logger";
 import { fetchRemoteImage, MAX_LOGO_BYTES, RemoteImageError } from "./remoteImage";
-import { findFile, removeFile, storeUpload, UploadError } from "./uploads";
+import path from "node:path";
+import { findFile, removeFile, storeUpload, UPLOAD_DIR, UploadError } from "./uploads";
 
 export const DEFAULT_APP_NAME = "GrantApp";
 const LOGO_OWNER = "platform";
@@ -38,6 +40,7 @@ async function load(): Promise<Stored> {
   const value = readStored(s?.branding);
   cache = { at: Date.now(), value };
   setAppBrand({ name: value.appName, color: value.color });
+  setEmailLogo(value.logoFileId ? `/api/branding/email-logo.png?v=${value.logoFileId.slice(0, 8)}` : null);
   return value;
 }
 const forget = () => { cache = null; };
@@ -135,4 +138,20 @@ export function startBrandingRefresh(intervalMs = 60_000) {
     setTimeout(tick, intervalMs).unref();
   };
   setTimeout(tick, intervalMs).unref();
+}
+
+/**
+ * The logo for emails (work.md §37): the stored logo is WebP, which Outlook desktop can't show, so emails get a PNG
+ * (at most 480 × 160, i.e. 2× the 40 px header), made once per logo and kept in memory.
+ */
+let emailLogo: { fileId: string; png: Buffer } | null = null;
+export async function brandEmailLogoPng(): Promise<Buffer | null> {
+  const b = await load();
+  if (!b.logoFileId) return null;
+  if (emailLogo?.fileId === b.logoFileId) return emailLogo.png;
+  const file = await findFile(b.logoFileId, LOGO_OWNER);
+  if (!file) return null;
+  const png = await sharp(path.join(UPLOAD_DIR, file.storedName)).resize({ width: 480, height: 160, fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  emailLogo = { fileId: b.logoFileId, png };
+  return png;
 }

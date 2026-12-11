@@ -2969,3 +2969,46 @@ One commit when green; `deploy.sh` applies 0015. **Parked 2026-11-06** while bra
 **Tests (2026-11-25):** typecheck clean; `pnpm test` 179/179 (+1 skipped), incl. `actAs.test.ts` (7, real `authenticate` middleware in Supabase mode); API and web production builds OK; `.unlazy/phase15-sign-in-as.mjs` 14/14 (demo mode: API on :8099, Vite on :8097, `phase15-proxy.mjs` on :8098, headless Chromium on :9222; it writes one audit row). Review: every applicant actor goes through the helper; the only raw `fetch` in the web app is crash reporting, so uploads carry the header too. Not run: a browser check with real Supabase sign-ins (covered by the unit tests); try it once on the live site after deploying.
 
 **Committed** `94ad341`; docs `14c1996`. **Deployed** 2026-11-25 at `14c1996` (no migration; record in `server.md` §10). **Needs the user:** one try on the live site with real accounts.
+
+---
+
+## 37. Email templates the admin can edit, logo on top (2026-12-11)
+
+**Request (user, 2026-12-11):** the admin should be able to edit the email templates; the app logo goes on top of every email.
+
+### 37a. What exists
+- Every email's words are fixed in `api-server/src/lib/emailTemplates.ts`: one branded layout (`render()`) and the functions `authEmail` (15 Supabase sign-in kinds), `notificationEmail`, `moneyEmail` (3 kinds × deposit / withdrawal), `tierEmail` (3), `cardEmail` (3), `testEmail`.
+- The admin can already change: the app name, colour and logo (Settings → Branding), sender, reply-to, support address and signature (Settings → Email), and each mailbox's designed signature.
+- The layout's header is the app **name** as text; the logo isn't in emails yet.
+
+### 37b. Decisions (mine, following the user's go; change any of them)
+1. **What's editable, per email:** subject, heading, main text, text after the details box, button label, small print. Plain text: a blank line starts a new paragraph, a single line break stays a line break. No HTML, no rich-text editor (email clients need the table layout we control; plain text can't break it).
+2. **Placeholders** in curly brackets, e.g. `{name}`, `{amount}`, `{reference}`, `{reason}`. Each email lists the ones it has; an unknown one is refused when saving, with the list. Every value is filled in as plain text and HTML-escaped by the layout, exactly as today.
+3. **Fixed (not editable), so an edit can't break an email:** the layout, the logo, the details box (amount, method, fee, reference…), the sign-in link / code, the button's link, the signature and the footer. A sign-in email can't lose its link or code; only the words around it change.
+4. **Deposit and withdrawal emails are separate templates** (6 instead of 3), so each can be worded on its own instead of carrying "if withdrawal" logic.
+5. **29 templates** in 6 groups: Sign-in (15), Notifications (1), Deposits (3), Withdrawals (3), Tiers (3), Cards (3), Test (1).
+6. **Defaults = today's wording.** Nothing changes until an admin saves a template; **Reset to default** removes the saved one.
+7. **Logo on top:** when a logo is set in Branding (and `APP_URL` is set, so mail apps can fetch it), every email's header is the logo (alt text = the app name, 40 px high); otherwise the name, as today. Served as **PNG** at the public `/api/branding/email-logo.png?v=…` (Branding stores WebP, which Outlook desktop can't show), re-encoded once with sharp and cached; `Cross-Origin-Resource-Policy: cross-origin` like signature logos.
+8. **Where:** a new **Settings → Email templates** section (`/admin/settings/email-templates`): the list by group (with "Edited" marks), an editor with the placeholders as click-to-insert chips, a **live preview** of the real email with sample values (desktop / phone width), **Send test** (sample values, to any address) and **Reset to default**. Audited ("Email template edited / reset: <name>"), no values in the audit.
+9. **Storage:** `demo_settings.email_templates` jsonb (`{ <id>: { subject, heading, body, after, button, note, updatedAt, updatedBy } }`), **migration 0019** (no new table, so no Supabase migration). 9.5 moves to **0020**. Re-read every minute with the email settings, so every process follows.
+10. **Limits:** subject 150 characters, heading 120, main text 3,000, after 1,500, button 40, small print 600. Subject and heading required; main text required; button label required where the email has a button. Line breaks removed from the subject.
+
+### 37c. Build
+| Step | What | Done when |
+|---|---|---|
+| 37.1 | `emailTemplateCatalog.ts` (pure): the 29 templates, defaults, placeholders, sample values, validation, filling in | unit tests |
+| 37.2 | `emailTemplates.ts` uses the catalogue (saved text or default) for every email; logo header; preview with a draft | existing email tests still pass + new ones |
+| 37.3 | Migration 0019, `emailTemplateSettings.ts` (load, save, reset, preview, test, audit), routes, OpenAPI + codegen, PNG logo route | API checks |
+| 37.4 | Settings → Email templates page | typecheck, browser check desktop + phone |
+
+### 2026-12-11: built and tested (not committed yet)
+**Built** (migration **0019** `0019_email_templates.sql`: `demo_settings.email_templates`; no Supabase migration):
+- **API:** `lib/emailTemplateCatalog.ts` (pure: 29 templates, defaults = the old wording, placeholders with sample values, `checkTemplate`, `fill`), `lib/emailTemplates.ts` (every email now built by `compose()` from the saved text or the default; the six money emails split into deposit_* / withdrawal_*; `sampleEmail()` builds previews and tests with the real functions; logo header), `lib/emailTemplateSettings.ts` (view, save, reset, preview, test send; audited "Email template edited / reset to default / test sent"), routes in `routes/emailSettings.ts`: `GET /admin/settings/email-templates`, `PUT|DELETE /admin/settings/email-templates/:id`, `POST …/:id/preview`, `POST …/:id/test`. Saved templates are re-read with the email settings every minute (`applySavedTemplates` in `loadEmailSettings`).
+- **Logo:** `lib/branding.ts` pushes the logo path to the templates; public `GET /api/branding/email-logo.png` (PNG ≤ 480 × 160 from the WebP logo, made once per logo, `CORP: cross-origin`, cached a week; the `?v=` changes with the logo). With a logo **and** `APP_URL`, every email's header is the logo (40 px, alt = app name); otherwise the name as before.
+- **Rate limit:** the preview is a POST (it carries the draft) but changes nothing, so it isn't counted against the 60 writes/min (`routes/index.ts`); the page also waits ~0.5 s after typing.
+- **Web:** Settings → **Email templates** (`components/email-templates-settings.tsx`, `/admin/settings/email-templates`): logo status note, the 29 emails by group with "Edited" badges and the subject in use; the editor has placeholder chips (insert at the cursor), the six fields with counters, fixed-part markers (code / details box / button link), Save, Discard, Reset to default (asks first), **Send this version as a test** (subject starts "[Test]"), and a live preview (sandboxed frame, desktop / phone width).
+- Nothing changes for anyone until an admin saves a template: the defaults are today's wording (all existing email tests pass unchanged).
+
+**Tests (2026-12-11):** typecheck clean; `pnpm test` **187/187** (+1 skipped), new `emailTemplateCatalog.test.ts` (8: all 29 defaults valid, filling once, unknown placeholders / empty / too long refused, subject on one line, saved template used with values escaped and the link kept, deposit ≠ withdrawal templates, draft preview not saved, logo only with APP_URL). Local check against the new build (demo mode, API on :8099 with `APP_URL`, mock Resend, proxy on :20299): API (logo PNG 200 + headers, unknown placeholder → 400 with the list, unknown id → 400, save, preview, test send accepted by the mock, audit rows) and a browser run **13/13 desktop, 14/14 phone** (list, Edited badge, logo in the preview, chips, live preview, placeholder error, save, test send, reset, no sideways scrolling). Dev database restored afterwards (branding and templates empty again; the audit rows stay, append-only).
+
+**To go live:** commit, Sync, `deploy.sh` (applies 0019). Restart the Replit API workflow to see it in the preview. The logo only shows in emails once a logo is set in Settings → Branding (the server's `APP_URL` is already set).

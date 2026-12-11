@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { GetBrandingResponse, GetAdminBrandingResponse, UpdateAdminBrandingBody, UpdateAdminBrandingResponse, SetAdminBrandingLogoUrlBody } from "@workspace/api-zod";
 import { currentAdmin } from "../lib/currentUser";
-import { adminBranding, brandLogoFile, changeBranding, clearBrandLogo, publicBranding, setBrandLogo, setBrandLogoFromUrl } from "../lib/branding";
+import { adminBranding, brandEmailLogoPng, brandLogoFile, changeBranding, clearBrandLogo, publicBranding, setBrandLogo, setBrandLogoFromUrl } from "../lib/branding";
 import { receiveFile, sendFile } from "../lib/uploads";
 
 /** Public (no sign-in): the sign-in pages show the name, colour and logo too. Mounted before authentication. */
@@ -12,6 +12,17 @@ publicBrandingRouter.get("/branding", async (_req, res): Promise<void> => {
 });
 publicBrandingRouter.get("/branding/logo", async (req, res): Promise<void> => {
   await sendFile(req, res, await brandLogoFile());
+});
+
+/** The logo on top of every email, as PNG: mail apps load it from anywhere (work.md §37). */
+publicBrandingRouter.get("/branding/email-logo.png", async (_req, res): Promise<void> => {
+  const png = await brandEmailLogoPng();
+  if (!png) { res.status(404).json({ error: "No logo." }); return; }
+  res.setHeader("Content-Type", "image/png");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+  res.end(png);
 });
 
 /** Admin Settings → Branding. */

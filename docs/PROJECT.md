@@ -1,6 +1,6 @@
 # GrantApp: project documentation
 
-_Last updated 2026-11-25 · branch `user-side-redesign` · Phases 0–5, 7, 8, 10–14 complete; Phase 6: 6.1–6.6 done (6.6 in code, ClamAV not installed on the server yet); Phase 9: 9.1–9.4 done, 9.5 planned · **live at https://access.futurenestfund.org** (`14c1996` deployed 2026-11-25: Sign in as user; before that `3ccd6c3`, card review, no demo data; before that `713229c`, Mail box). Email setup in Admin → Settings → Email (DEPLOY step 10) still to do. **2026-11-25:** saved cards go back to admin review (migration 0018), and the demo wording and sample-data seeding are removed from real deployments; deployed at `3ccd6c3`. **Phase 15 (2026-11-25):** admin "Sign in as user" (`94ad341`, no migration), built and tested, **deployed 2026-11-25 at `14c1996`**._
+_Last updated 2026-11-25 · branch `user-side-redesign` · Phases 0–5, 7, 8, 10–14 complete; Phase 6: 6.1–6.6 done (6.6 in code, ClamAV not installed on the server yet); Phase 9: 9.1–9.4 done, 9.5 planned · **live at https://access.futurenestfund.org** (`14c1996` deployed 2026-11-25: Sign in as user; before that `3ccd6c3`, card review, no demo data; before that `713229c`, Mail box). Email setup in Admin → Settings → Email (DEPLOY step 10) still to do. **2026-11-25:** saved cards go back to admin review (migration 0018), and the demo wording and sample-data seeding are removed from real deployments; deployed at `3ccd6c3`. **Phase 15 (2026-11-25):** admin "Sign in as user" (`94ad341`, no migration), built and tested, **deployed 2026-11-25 at `14c1996`**. **Phase 16 (2026-12-11):** email templates the admin edits, logo on top of every email; built and tested, not committed yet (migration 0019)._
 
 A grant-management web app with two workspaces: **applicants** apply for grants and manage funding; **administrators** review applications, money requests and identity documents. Grants, balances and cards are **sample data**: no payment processor, card network or OCR is connected.
 
@@ -26,6 +26,7 @@ Secret values (passwords, keys, connection strings) are **not** in this file. Th
 | 14 | Mail box: Gmail-style admin Mail (`/admin/mail`) for mailboxes on the domain (e.g. support@futurenestfund.org): receive through Resend's webhook, read, reply / reply all / forward, attachments, drafts, undo send, search, folders, shortcuts; Settings → Email sets up the domain, DNS checks, webhook, mailboxes and designed signatures (logo, colour, footer); system emails come from the system mailbox. Full record: [`email.md`](../email.md) | **Deployed 2026-11-20** (`713229c`, migration 0017 + Supabase 0008); setup in Settings → Email still to do (DEPLOY step 10) |
 | 13b | Card review and no demo data (2026-11-25): saved cards wait for an admin's approval; no demo wording or sample-data seeding on the live site (`work.md` §33–35) | **Deployed 2026-11-25** at `3ccd6c3` (migration 0018) |
 | 15 | Admin "Sign in as user": from a user's page, open their account in a new tab with the admin's own sign-in (no user password or session); banner and tab title in that tab; everything done there is recorded under the admin's name | **Built and tested 2026-11-25** (`work.md` §36), committed `94ad341`; no migration; **deployed 2026-11-25** at `14c1996` |
+| 16 | Email templates: Settings → Email templates edits the words of all 29 emails (subject, heading, text, button, small print) with placeholders, live preview, test send and reset; the Branding logo on top of every email | **Built and tested 2026-12-11** (`work.md` §37, migration 0019); not committed or deployed yet |
 | 7 | UI overhaul: admin email settings + health checks, Settings rebuilt, one design system, admin layout, admin tables on phones, applicant fixes (review scored the UI 67/100) | Done: 7.1 on 2026-10-31, 7.2–7.7 on 2026-11-01 ([`work.md`](../work.md) §13 and the log after it) |
 
 What still needs you is listed in §12 (go-live checklist) and §15 (open items).
@@ -123,6 +124,7 @@ Pages: Dashboard, Users, Grant Plans, Transactions, Deposit Page, Withdrawal Pag
   - **General:** global freeze (with a confirmation and a reason) and the security rules
   - **Branding** (`/admin/settings/branding`): the application's **name**, its **brand colour** (swatches, colour picker or hex) and **logo** (upload or an https link, downloaded once and stored). One colour drives both sides: buttons, links, highlights and the admin's accents; text on it is worked out to stay readable. The screen previews changes live; saving applies them everywhere (other open screens within 15 seconds), including the sign-in pages, tab title and icon, and every email. Audited
   - **Email:** Resend key, sender, signature, health checks, test email (§7)
+  - **Email templates** (`/admin/settings/email-templates`, Phase 16): the words of every email (29, by group: sign-in, notifications, deposits, withdrawals, tiers, cards, test): subject, heading, main text, text after the details, button label, small print, with placeholders such as `{name}` / `{amount}` (click to insert; unknown ones refused). The layout, logo, details box, sign-in links and codes stay fixed. Live preview with sample values (desktop / phone), **Send test**, **Reset to default**. Defaults are the original wording. Audited
   - **Tiers** (`/admin/settings/tiers`, 9.4; the old `/admin/settings/limits` redirects here): per tier (1–3), the withdrawal limits (per request, per 24 h), card top-up limits (per top-up, per 24 h), which card types it may buy (virtual / physical, on top of what Settings → Cards puts on sale), and for Tiers 2 and 3 the **upgrade form** (introduction + fields, same builder as Grant Plans, file uploads included; off = nobody can ask for that tier). A live warning when a tier may buy a physical card but no virtual card. Audited
   - **Cards** (`/admin/settings/cards`, 9.3): switch each card type on or off (Visa Debit, Visa Credit, Mastercard Debit, Mastercard Credit, Amex Platinum) and set its virtual and physical price and fee (fixed or %), with the total the user pays. Empty price = that kind isn't sold; 0 = free. Audited. Credit cards are a name only: no credit line, they spend what's topped up
   - **Industries** (`/admin/settings/industries`, Phase 11): the list users choose from (40 to start), with how many plans and users use each; add, rename, remove (not while a plan uses it; its users are asked to choose again)
@@ -290,6 +292,7 @@ Dashboard settings (see §12): Site URL and Redirect URLs are set to `https://ac
 | `lib/db/migrations/0017_mail.sql` | `demo_mail_mailboxes`, `demo_mail_threads`, `demo_mail_messages`, `demo_mail_files`, `demo_mail_inbound` (Phase 14, `email.md`) |
 | `lib/db/migrations/0016_card_auto_active.sql` | `demo_payment_cards.status` default `Active`; existing `Pending` / `Verified` cards become `Active` |
 | `lib/db/migrations/0018_card_review.sql` | `demo_payment_cards.status` default `Pending` again (new cards wait for review; existing `Active` cards stay active) |
+| `lib/db/migrations/0019_email_templates.sql` | `demo_settings.email_templates` (Phase 16) |
 | `lib/db/migrations/0007_email_settings.sql` | `demo_settings.email_config`, `email_secrets`, `email_hook_seen_at`, `email_hook_result`; `demo_notifications.email_last_error` |
 | `lib/db/supabase/migrations/0001_user_roles.sql` | `user_roles` (Supabase only) |
 | `lib/db/supabase/migrations/0002_app_api_role.sql` | `app_api` role, grants, `app_api_all` policies, revoked Data API grants |
@@ -334,7 +337,7 @@ All email goes through **Resend** (`lib/email.ts`). Email is off until there's a
 - Only signed-up users with email notifications on get email; the sample profiles never do.
 - Applicants turn this on or off in Settings → Account (`PATCH /api/applicant/preferences`, audited).
 
-**Templates** (`lib/emailTemplates.ts`): one branded HTML layout plus a plain-text version for every email. Every value is HTML-escaped.
+**Templates** (`lib/emailTemplates.ts`): one branded HTML layout plus a plain-text version for every email. Every value is HTML-escaped. **Since Phase 16** the words come from Admin → Settings → Email templates (`lib/emailTemplateCatalog.ts` defaults, `lib/emailTemplateSettings.ts`, `demo_settings.email_templates`), and the header is the Branding logo (PNG at the public `/api/branding/email-logo.png`) when a logo and `APP_URL` are set, else the name.
 
 ---
 
@@ -430,7 +433,7 @@ No secrets. `PORT` and `BASE_PATH` for Vite; everything else comes from `GET /ap
 | Command | What it does |
 |---|---|
 | `pnpm run typecheck` | Type-check every package |
-| `pnpm test` | Vitest unit tests (179; one more runs against a real Redis with `TEST_REDIS_URL`) |
+| `pnpm test` | Vitest unit tests (187; one more runs against a real Redis with `TEST_REDIS_URL`) |
 | `pnpm --filter @workspace/api-spec run codegen` | Regenerate API hooks / validators after editing `openapi.yaml` |
 | `pnpm --filter @workspace/db run generate` | Write a new migration from schema changes |
 | `pnpm --filter @workspace/scripts run db:migrate` | Apply pending migrations (`-- --baseline` once for a database built with push) |
@@ -445,7 +448,8 @@ On Replit, restart the existing workflows instead of starting extra servers.
 
 ## 11. Testing
 
-**Committed:** `pnpm test`, 179 Vitest tests (+1 with `TEST_REDIS_URL`).
+**Committed:** `pnpm test`, 187 Vitest tests (+1 with `TEST_REDIS_URL`).
+- Email templates (`emailTemplateCatalog.test.ts`, 8): every default valid, placeholders filled once, unknown / empty / too long refused, saved text used with values escaped and the sign-in link kept, deposit and withdrawal separate, drafts not saved, logo only with `APP_URL`.
 - Sign in as user (`actAs.test.ts`, on the real `authenticate` middleware in Supabase mode): admin and root may act as an existing user, an applicant is refused (403), an unknown user is 404, the cookie works for reads only, without the header nothing changes, concurrent requests keep their own actor (7).
 - Branding: colour parsing, the readable text colours for any brand colour (4.5:1 on the colour, on white and on the admin's black), the branded email.
 - Tier rules (9.4): stored rules and the fallback to the old platform-wide limits, saving and refusals, upgrade forms, cards per tier, the next tier, custom limits over the tier's, top-up wording, the physical-without-virtual warning; the three tier emails.
@@ -557,6 +561,7 @@ Latest run (2026-11-01, after Phase 7 and 6.6, demo mode): typecheck clean, `pnp
 | 2026-11-25 | **No demo wording or sample data on real deployments** (reverses "sample-data notices stay", 2026-11-06): notes such as "Sample data", "Preview with sample grants", "Sample card", "upload sample documents only: this is a demo" are removed (the tier form now says "Upload required documents only."). The API seeds the sample people (Jane, David, Amara) **only in demo mode** (development and tests). The three sample users already in the live database **stay** (the owner's choice); their documents still show as "Sample document" because they have no file. Demo mode stays for development and the test suites, still labelled as a demo there |
 | 2026-11-25 | **Saved cards under review again** (reverses 2026-11-20): a new card can't be used until an admin approves it |
 | 2026-11-25 | **Admins can sign in as a user** (Phase 15), with their own sign-in in a separate tab, never the user's password. Everything they do there is theirs in the records ("<admin> (signed in as <name>)"); the user still gets the normal notifications and emails |
+| 2026-12-11 | **Email templates** (Phase 16): admins edit the words of every email in plain text with placeholders; the layout, logo, details, links and codes stay fixed; deposit and withdrawal emails are separate templates; defaults = the original wording; the Branding logo goes on top of every email |
 | 2026-11-17 | **Award ranges**: a grant plan's award is fixed or a minimum–maximum range chosen by the admin; the applicant types the amount; a % application charge is worked out on the amount requested; an admin may approve less (not below the minimum), the charge following; the amount can change on resubmission. Existing plans stay fixed |
 
 ---
@@ -627,6 +632,8 @@ Latest run (2026-11-01, after Phase 7 and 6.6, demo mode): typecheck clean, `pnp
 
 ## 15. Open items and next steps
 
+**Phase 16 (email templates, logo on top):** built and tested 2026-12-11 (`work.md` §37). **To go live:** commit, Sync, `deploy.sh` (migration 0019), then set a logo in Settings → Branding if there isn't one.
+
 **Live:** `14c1996` (2026-11-25: Phase 15 admin "Sign in as user", `94ad341`; no migration). **Needs you:** try it once on the live site (Admin → Users → a user → **Sign in as user**), since the browser suite runs in demo mode only. Before that `3ccd6c3` (2026-11-25: saved cards under review, no demo wording or sample-data seeding on the live site; migration 0018). Before that `713229c` (Phase 14 Mail box, with `c19a631` cards active once saved; deployed 2026-11-20, migrations 0016, 0017, Supabase 0008). Before that: `a93e715` (Phase 13 card payments; 2026-11-20, migration 0015, Supabase 0007), `afb0f64` (apply page charge note removed; 2026-11-17), `da871ec` (award ranges, migration 0014; and `c540a0a`, withdrawal "processing charge" wording; 2026-11-17), `3612717` ("application charge" wording; 2026-11-09), `1c4b760` (branding; 2026-11-06, migration 0013), `2ad3f00` (9.4 tier rules; 2026-11-06, migration 0012, Supabase 0006), and the 2026-11-05 deploys. Records in `server.md` §10.
 
 **Needs you now (email):** `docs/DEPLOY.md` step 10: full-access Resend key, domain `futurenestfund.org`, DNS records at Cloudflare, Turn on receiving, the support@ mailbox and its signature, round-trip test, Supabase Send Email Hook ([`email.md`](../email.md) §13).
@@ -677,7 +684,7 @@ Latest run (2026-11-01, after Phase 7 and 6.6, demo mode): typecheck clean, `pnp
 - ~~9.2 shared rate limits (Redis, was 6.7)~~: built and tested 2026-11-05 (`work.md` §18), deployed at `a1072f6`. Only matters with more than one API server, so it stays off on the VPS (DEPLOY step 12 when needed)
 - ~~9.3 fees, card types and card purchases~~: built and tested 2026-11-05 (plan and log in `work.md` §17), `711ec58`, deployed 2026-11-05. Its provisional choices were answered on 2026-11-06 (`work.md` §17h): 1–3 kept; any number of cards and per-tier withdrawal fees go into 9.5
 - ~~9.4 tier rules~~: built and tested 2026-11-06 (plan, answers and log in `work.md` §22), deployed at `2ad3f00`. Not done: browser push notifications (decided against: on-screen message + bell + email)
-- 9.5 any number of cards (up to 20 not cancelled) and **withdrawal fees per tier** (new Settings → Withdrawal fees; empty = the method's own fee): planned in `work.md` §23 (migration now **0019**), **waits for your go**
+- 9.5 any number of cards (up to 20 not cancelled) and **withdrawal fees per tier** (new Settings → Withdrawal fees; empty = the method's own fee): planned in `work.md` §23 (migration now **0020**; 0019 went to email templates, `work.md` §37), **waits for your go**
 
 **Branding** (`work.md` §24): ~~name, colour and logo~~ built, tested and deployed 2026-11-06 (`1c4b760`). Not done: link previews on other sites (WhatsApp, Slack) still read "GrantApp" from the static `index.html`, since they don't run the app
 

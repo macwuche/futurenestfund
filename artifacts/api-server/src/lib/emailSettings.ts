@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db, demoAuditTable, demoSettingsTable } from "@workspace/db";
 import { EmailError, emailConfigured, emailRuntime, envEmailRuntime, onHookCall, parseFrom, resendApiUrl, sendEmail, setEmailRuntime } from "./email";
-import { appName, setEmailBranding, testEmail } from "./emailTemplates";
+import { applySavedTemplates, appName, setEmailBranding, testEmail } from "./emailTemplates";
 import { DemoInputError } from "./demoWorkspace";
 import { logger } from "./logger";
 import { scrub } from "./monitoring";
@@ -93,6 +93,7 @@ export async function loadEmailSettings(): Promise<void> {
   const [row] = await db.select().from(demoSettingsTable).where(eq(demoSettingsTable.id, PLATFORM));
   config = asObject(row?.emailConfig) as Config;
   secrets = asObject(row?.emailSecrets) as Secrets;
+  applySavedTemplates(row?.emailTemplates);
   hookSeenAt = row?.emailHookSeenAt ?? null;
   hookResult = row?.emailHookResult ?? null;
   const { key } = masterKey();

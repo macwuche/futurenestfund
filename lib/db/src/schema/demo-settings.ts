@@ -21,6 +21,8 @@ export const demoSettingsTable = pgTable("demo_settings", {
   emailConfig: jsonb("email_config"),
   /** Email secrets (Resend API key, Send Email Hook secret), each AES-256-GCM encrypted with SETTINGS_ENCRYPTION_KEY. */
   emailSecrets: jsonb("email_secrets"),
+  /** Email templates edited in Admin Settings → Email templates: { <template id>: { subject, heading, body, after, button, note, updatedAt, updatedBy } }; missing = the default (api-server lib/emailTemplateCatalog.ts). */
+  emailTemplates: jsonb("email_templates"),
   /** When Supabase's Send Email Hook last called us, and how that call ended. */
   emailHookSeenAt: timestamp("email_hook_seen_at", { withTimezone: true }),
   emailHookResult: text("email_hook_result"),
